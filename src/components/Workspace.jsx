@@ -4,6 +4,7 @@ import { fetchHomepageTaskData } from "../services/thesisServices.js";
 import { setTodoDone } from "../services/todoServices.js";
 import HomePage from "../pages/HomePage.jsx";
 import ListHandler from "./ListHandler.jsx";
+import CalendarPage from "../pages/CalendarPage.jsx";
 import DiscussionPage from "../pages/DiscussionPage.jsx";
 
 // Task data and route selection stay together in this homepage-only component.
@@ -89,16 +90,7 @@ export default function Workspace({ userId, onLogout }) {
               />
             }
           />
-          <Route
-            path="/reminders"
-            element={
-              <main className="workspace-placeholder">
-                <h1>Reminders</h1>
-                <p>Reminders are not available yet.</p>
-                <Link to="/overview">Back to overview</Link>
-              </main>
-            }
-          />
+          <Route path="/reminders" element={<CalendarPage />} />
           <Route path="/discussions" element={<DiscussionPage />} />
           <Route
             path="*"

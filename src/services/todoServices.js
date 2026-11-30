@@ -7,6 +7,8 @@ function toPlainObjectItem(parseObject) {
     id: parseObject.id,
     text: parseObject.get("text"),
     done: parseObject.get("done"),
+    date: parseObject.get("date"),
+    prio: parseObject.get("prio"),
   };
 }
 
