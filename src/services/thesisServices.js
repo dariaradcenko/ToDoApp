@@ -124,7 +124,9 @@ function canWrite(record) {
   const acl = record.getACL();
   if (!acl) return true;
   const user = Parse.User.current();
-  return acl.getPublicWriteAccess() || Boolean(user && acl.getWriteAccess(user));
+  return (
+    acl.getPublicWriteAccess() || Boolean(user && acl.getWriteAccess(user))
+  );
 }
 
 // This adapter belongs to the homepage. The teammate's list/todo services stay unchanged.
@@ -134,19 +136,22 @@ export async function fetchHomepageTaskData() {
   const lists = await fetchLists();
   const TodoItem = Parse.Object.extend("TodoItem");
   const List = Parse.Object.extend("List");
-  const groups = await Promise.all(lists.map(async (list) => {
-    const query = new Parse.Query(TodoItem);
-    query.equalTo("list", List.createWithoutData(list.id));
-    query.ascending("createdAt");
-    const records = await query.find();
-    return records.map((record) => ({
-      id: record.id,
-      text: record.get("text") ?? "Untitled task",
-      done: Boolean(record.get("done")),
-      date: record.get("date")?.toISOString() ?? null,
-      listId: list.id,
-      canWrite: list.type !== "supervisor" && canWrite(record),
-    }));
-  }));
+  const groups = await Promise.all(
+    lists.map(async (list) => {
+      const query = new Parse.Query(TodoItem);
+      query.equalTo("list", List.createWithoutData(list.id));
+      query.ascending("createdAt");
+      const records = await query.find();
+      return records.map((record) => ({
+        id: record.id,
+        text: record.get("text") ?? "Untitled task",
+        done: Boolean(record.get("done")),
+        date: record.get("date")?.toISOString() ?? null,
+        listId: list.id,
+        listType: list.type,
+        canWrite: list.type !== "supervisor" && canWrite(record),
+      }));
+    }),
+  );
   return { lists, todos: groups.flat() };
 }

@@ -3,12 +3,19 @@ import parse from "parse";
 const TodoItem = parse.Object.extend("TodoItem");
 
 function toPlainObjectItem(parseObject) {
+  const user = parse.User.current();
+  const acl = parseObject.getACL();
+
   return {
     id: parseObject.id,
     text: parseObject.get("text"),
     done: parseObject.get("done"),
     date: parseObject.get("date"),
     prio: parseObject.get("prio"),
+
+    canWrite: Boolean(
+      user && acl && (acl.getPublicWriteAccess() || acl.getWriteAccess(user)),
+    ),
   };
 }
 
@@ -45,7 +52,20 @@ export async function setTodoDone(id, done) {
   return toPlainObjectItem(await item.save());
 }
 
+export async function setSharedTodoDone(id, done) {
+  return await parse.Cloud.run("setSharedTodoDone", {
+    id,
+    done,
+  });
+}
+
 export async function deleteTodo(id) {
   const item = TodoItem.createWithoutData(id);
   await item.destroy();
+}
+
+export async function deleteSharedTodo(id) {
+  return await parse.Cloud.run("deleteSharedTodo", {
+    id,
+  });
 }

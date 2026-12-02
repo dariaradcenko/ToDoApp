@@ -5,6 +5,8 @@ import {
   saveProject,
 } from "../services/thesisServices.js";
 import { formatTaskDate, getTaskOverview } from "../utils/taskDates.js";
+import { checkIsSupervisor } from "../services/authServices.js";
+import canCompleteTask from "../components/Workspace.jsx";
 import "./HomePage.css";
 
 export default function HomePage({
@@ -14,6 +16,7 @@ export default function HomePage({
   error,
   pendingIds,
   onToggle,
+  canCompleteTask,
 }) {
   // The page keeps only saved project data. ProjectEditor owns the temporary draft.
   const [project, setProject] = useState(null);
@@ -24,6 +27,30 @@ export default function HomePage({
   const { tasks, openTasks } = getTaskOverview(todos, lists);
   const currentTask =
     tasks.find((todo) => todo.id === project?.currentTaskId) || openTasks[0];
+
+  const [isSupervisor, setIsSupervisor] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadRole() {
+      try {
+        const result = await checkIsSupervisor();
+
+        if (active) {
+          setIsSupervisor(result);
+        }
+      } catch (error) {
+        console.error("Could not check role:", error);
+      }
+    }
+
+    loadRole();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Load the signed-in user's saved online project when this view opens.
   // A failed load stays visible and blocks editing, so we do not overwrite unseen data.
@@ -70,6 +97,14 @@ export default function HomePage({
     const percentage = Math.round((elapsedTime / totalTime) * 100);
     // Keep the bar between 0% (before the start) and 100% (after the deadline).
     timelinePercent = Math.max(0, Math.min(100, percentage));
+  }
+
+  function canCompleteTask(todo) {
+    if (todo.listType === "shared") {
+      return isSupervisor === false;
+    }
+
+    return Boolean(todo.canWrite);
   }
 
   return (
@@ -149,15 +184,10 @@ export default function HomePage({
                       className="task-button complete-task-button"
                       type="button"
                       disabled={
-                        !currentTask.canWrite ||
+                        !canCompleteTask(currentTask) ||
                         pendingIds.includes(currentTask.id)
                       }
                       onClick={() => onToggle(currentTask.id)}
-                      title={
-                        currentTask.canWrite
-                          ? ""
-                          : "You have read-only access to this task"
-                      }
                     >
                       {currentTask.done ? "Mark as not done" : "Mark as done"}
                     </button>
@@ -232,6 +262,7 @@ export default function HomePage({
         error={error}
         pendingIds={pendingIds}
         onToggle={onToggle}
+        canCompleteTask={canCompleteTask}
       />
     </main>
   );
@@ -386,7 +417,15 @@ function ProjectEditor({ project, tasks, tasksLoading, onSave, onCancel }) {
 }
 
 // These two cards display task data supplied by the parent workspace.
-function TaskOverview({ todos, lists, loading, error, pendingIds, onToggle }) {
+function TaskOverview({
+  todos,
+  lists,
+  loading,
+  error,
+  pendingIds,
+  onToggle,
+  canCompleteTask,
+}) {
   const { openTasks, focus, upcoming } = getTaskOverview(todos, lists);
 
   return (
@@ -404,7 +443,6 @@ function TaskOverview({ todos, lists, loading, error, pendingIds, onToggle }) {
             </p>
           </div>
           {/* Open the teammate's original task page without changing its components. */}
-          <a href="/">View all</a>
         </header>
         {error ? (
           <p className="summary-empty" role="alert">
@@ -415,9 +453,7 @@ function TaskOverview({ todos, lists, loading, error, pendingIds, onToggle }) {
             Loading your task lists…
           </p>
         ) : focus.length === 0 ? (
-          <p className="summary-empty">
-            No unfinished tasks. <a href="/">Open task lists</a> to get started.
-          </p>
+          <p className="summary-empty">No unfinished tasks.</p>
         ) : (
           <ul className="focus-list">
             {focus.map((todo) => (
@@ -426,11 +462,13 @@ function TaskOverview({ todos, lists, loading, error, pendingIds, onToggle }) {
                 <input
                   type="checkbox"
                   checked={todo.done}
-                  disabled={!todo.canWrite || pendingIds.includes(todo.id)}
+                  disabled={
+                    !canCompleteTask(todo) || pendingIds.includes(todo.id)
+                  }
                   onChange={() => onToggle(todo.id)}
                   aria-label={`Mark ${todo.text} as done`}
                   title={
-                    todo.canWrite
+                    canCompleteTask(todo)
                       ? ""
                       : "You have read-only access to this task"
                   }

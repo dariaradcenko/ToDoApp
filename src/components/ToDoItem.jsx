@@ -1,5 +1,11 @@
 import { formatTaskDate } from "../utils/taskDates.js";
-export default function ToDoItem({ todo, onToggle, onRemove }) {
+export default function ToDoItem({
+  todo,
+  onToggle,
+  onRemove,
+  canComplete,
+  canDelete,
+}) {
   return (
     <li
       className={`tasks-page__item${todo.done ? " tasks-page__item--done" : ""}`}
@@ -9,7 +15,7 @@ export default function ToDoItem({ todo, onToggle, onRemove }) {
         type="checkbox"
         checked={Boolean(todo.done)}
         onChange={() => onToggle(todo.id)}
-        disabled={!todo.canWrite}
+        disabled={!canComplete}
         aria-label={`Mark ${todo.text} ${todo.done ? "incomplete" : "complete"}`}
       />
       <div className="tasks-page__item-content">
@@ -29,7 +35,7 @@ export default function ToDoItem({ todo, onToggle, onRemove }) {
           )}
         </div>
       </div>
-      {todo.canWrite && (
+      {canDelete && (
         <button
           className="tasks-page__remove-button"
           type="button"

@@ -1,6 +1,13 @@
 import { useState, useEffect } from "react";
 import ToDoItem from "./ToDoItem";
-import { fetchTodos, setTodoDone, deleteTodo } from "../services/todoServices";
+import {
+  fetchTodos,
+  setTodoDone,
+  setSharedTodoDone,
+  deleteTodo,
+  deleteSharedTodo,
+} from "../services/todoServices";
+import { checkIsSupervisor } from "../services/authServices";
 
 export default function ToDoList({
   listTitle,
@@ -33,15 +40,79 @@ export default function ToDoList({
     };
   }, [listId, refreshEvent]);
 
+  /////
+  const [isSupervisor, setIsSupervisor] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadRole() {
+      try {
+        const result = await checkIsSupervisor();
+
+        if (active) {
+          setIsSupervisor(result);
+        }
+      } catch (error) {
+        console.error("Could not check role:", error);
+      }
+    }
+
+    loadRole();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+  ////
+
   async function handleToggle(id) {
-    const todo = todos.find((t) => t.id === id);
-    await setTodoDone(id, !todo.done);
-    setTodos(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+    const todo = todos.find((task) => task.id === id);
+
+    if (!todo) return;
+
+    const newDone = !todo.done;
+
+    try {
+      if (todo.listType === "shared") {
+        await setSharedTodoDone(id, newDone);
+      } else {
+        await setTodoDone(id, newDone);
+      }
+
+      // Update React state
+      setTodos((current) =>
+        current.map((task) =>
+          task.id === id ? { ...task, done: newDone } : task,
+        ),
+      );
+    } catch (error) {
+      console.error("Could not update task:", error);
+    }
   }
 
   async function handleRemove(id) {
-    await deleteTodo(id);
-    setTodos(todos.filter((todo) => todo.id !== id));
+    try {
+      if (listType === "shared") {
+        // Only students can delete shared tasks
+        if (isSupervisor !== false) return;
+
+        await deleteSharedTodo(id);
+      } else {
+        // Private tasks use their existing permissions
+        const todo = todos.find((task) => task.id === id);
+
+        if (!todo?.canWrite) return;
+
+        await deleteTodo(id);
+      }
+
+      // Remove task from React state
+      setTodos((current) => current.filter((todo) => todo.id !== id));
+    } catch (error) {
+      console.error("Could not delete task:", error);
+      setError(error.message);
+    }
   }
 
   const completed = todos.filter((todo) => todo.done).length;
@@ -49,6 +120,9 @@ export default function ToDoList({
     listType === "private"
       ? "Only visible to you"
       : "Collaborate on tasks with your thesis group";
+
+  console.log("listtype:" + listType);
+  console.log("issupervisor:" + isSupervisor);
 
   return (
     <div className="tasks-page__todo-list">
@@ -91,6 +165,14 @@ export default function ToDoList({
                 todo={todo}
                 onToggle={handleToggle}
                 onRemove={handleRemove}
+                canComplete={
+                  listType === "shared"
+                    ? isSupervisor === false
+                    : listType === "private" && todo.canWrite
+                }
+                canDelete={
+                  listType === "shared" ? isSupervisor === false : todo.canWrite
+                }
               />
             ))}
           </ul>

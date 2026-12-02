@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fetchHomepageTaskData } from "../services/thesisServices.js";
-import { setTodoDone } from "../services/todoServices.js";
+import { setTodoDone, setSharedTodoDone } from "../services/todoServices.js";
+import { checkIsSupervisor } from "../services/authServices.js";
 import HomePage from "../pages/HomePage.jsx";
 import ListHandler from "./ListHandler.jsx";
 import CalendarPage from "../pages/CalendarPage.jsx";
@@ -41,31 +42,89 @@ export default function Workspace({ userId, onLogout }) {
     };
   }, [userId, pathname]);
 
+  const [isSupervisor, setIsSupervisor] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    setIsSupervisor(null);
+
+    async function loadRole() {
+      try {
+        const result = await checkIsSupervisor();
+
+        if (active) {
+          setIsSupervisor(result);
+        }
+      } catch (error) {
+        console.error("Could not check role:", error);
+      }
+    }
+
+    loadRole();
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  function getListType(todo) {
+    if (todo.listType) {
+      return todo.listType;
+    }
+
+    const list = data.lists.find((list) => list.id === todo.listId);
+
+    return list?.type;
+  }
+
+  function canCompleteTask(todo) {
+    if (!todo) return false;
+
+    if (todo.listType === "shared") {
+      return isSupervisor === false;
+    }
+
+    return Boolean(todo.canWrite);
+  }
+
   // Reuse the teammate's existing public save function without changing its code.
   // Update the homepage only after Back4App accepts the change.
   async function handleToggle(id) {
     if (pendingIds.includes(id)) return;
+
     const todo = data.todos.find((item) => item.id === id);
-    if (!todo || !todo.canWrite) return;
+
+    if (!todo || !canCompleteTask(todo)) return;
+
+    const newDone = !todo.done;
+
     setPendingIds((current) => [...current, id]);
     setActionError("");
+
     try {
-      await setTodoDone(id, !todo.done);
+      if (getListType(todo) === "shared") {
+        // Shared tasks use Cloud Code
+        await setSharedTodoDone(id, newDone);
+      } else {
+        // Private tasks use existing service
+        await setTodoDone(id, newDone);
+      }
+
       setData((current) => ({
         ...current,
         todos: current.todos.map((item) =>
-          item.id === id ? { ...item, done: !todo.done } : item,
+          item.id === id ? { ...item, done: newDone } : item,
         ),
       }));
-    } catch {
-      setActionError(
-        "The task could not be saved. Its previous status is unchanged. Please try again.",
-      );
+    } catch (error) {
+      console.error("Could not update task:", error);
+
+      setActionError("The task could not be saved. Please try again.");
     } finally {
       setPendingIds((current) => current.filter((item) => item !== id));
     }
   }
-
   return (
     <div className="workspace-shell">
       <WorkspaceSidebar onLogout={onLogout} />
@@ -87,6 +146,7 @@ export default function Workspace({ userId, onLogout }) {
                 error={data.error}
                 pendingIds={pendingIds}
                 onToggle={handleToggle}
+                canCompleteTask={canCompleteTask}
               />
             }
           />
