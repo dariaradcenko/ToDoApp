@@ -8,6 +8,7 @@ import {
   deleteSharedTodo,
 } from "../services/todoServices";
 import { checkIsSupervisor } from "../services/authServices";
+import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 
 export default function ToDoList({
   listTitle,
@@ -39,6 +40,16 @@ export default function ToDoList({
       active = false;
     };
   }, [listId, refreshEvent]);
+
+  // Auto-refresh: reload this list every few seconds (polling, as in the
+  // Efficient Communication lecture), quietly, without the loading message.
+  useInterval(async () => {
+    try {
+      setTodos(await fetchTodos(listId));
+    } catch (err) {
+      console.error("Could not refresh tasks:", err);
+    }
+  }, REFRESH_MS);
 
   /////
   const [isSupervisor, setIsSupervisor] = useState(null);

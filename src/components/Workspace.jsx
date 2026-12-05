@@ -6,7 +6,8 @@ import { checkIsSupervisor } from "../services/authServices.js";
 import HomePage from "../pages/HomePage.jsx";
 import ListHandler from "./ListHandler.jsx";
 import CalendarPage from "../pages/CalendarPage.jsx";
-import DiscussionPage from "../pages/DiscussionPage.jsx";
+import QuestionsPage from "../pages/QuestionsPage.jsx";
+import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 
 // Task data and route selection stay together in this homepage-only component.
 export default function Workspace({ userId, onLogout }) {
@@ -41,6 +42,18 @@ export default function Workspace({ userId, onLogout }) {
       active = false;
     };
   }, [userId, pathname]);
+
+  // Auto-refresh for the Overview: reload the task data every few seconds,
+  // without the loading message, so the page doesn't flicker.
+  useInterval(async () => {
+    if (pathname !== "/overview") return; // only while the Overview is open
+    try {
+      const result = await fetchHomepageTaskData();
+      setData((current) => ({ ...current, ...result, error: "" }));
+    } catch (error) {
+      console.error("Could not refresh tasks:", error);
+    }
+  }, REFRESH_MS);
 
   const [isSupervisor, setIsSupervisor] = useState(null);
 
@@ -151,7 +164,7 @@ export default function Workspace({ userId, onLogout }) {
             }
           />
           <Route path="/reminders" element={<CalendarPage />} />
-          <Route path="/discussions" element={<DiscussionPage />} />
+          <Route path="/questions" element={<QuestionsPage />} />
           <Route
             path="*"
             element={
@@ -184,7 +197,7 @@ function WorkspaceSidebar({ onLogout }) {
         <NavLink to="/overview">Overview</NavLink>
         <NavLink to="/reminders">Reminders</NavLink>
         <NavLink to="/tasks">Task lists</NavLink>
-        <NavLink to="/discussions">Discussions</NavLink>
+        <NavLink to="/questions">Questions</NavLink>
       </nav>
       <button type="button" className="workspace-logout" onClick={onLogout}>
         Log out

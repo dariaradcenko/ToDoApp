@@ -7,6 +7,7 @@ import {
 } from "../services/suggestionServices";
 import { checkIsSupervisor } from "../services/authServices";
 import { formatTaskDate } from "../utils/taskDates.js";
+import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 
 export default function SupervisorSuggestions({
   listId,
@@ -146,6 +147,16 @@ export default function SupervisorSuggestions({
       active = false;
     };
   }, [listId]);
+
+  // Auto-refresh: check for new suggestions every few seconds.
+  useInterval(async () => {
+    if (!listId) return;
+    try {
+      setSuggestions(await fetchSuggestions(listId));
+    } catch (error) {
+      console.error("Could not refresh suggestions:", error);
+    }
+  }, REFRESH_MS);
 
   return (
     <div className="tasks-page__suggestions">
