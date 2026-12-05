@@ -4,6 +4,7 @@ import QuestionItem from "../components/QuestionItem.jsx";
 import {
   fetchQuestions,
   createQuestion,
+  deleteQuestion,
 } from "../services/discussionServices.js";
 import "./DiscussionPage.css";
 
@@ -13,7 +14,7 @@ export default function DiscussionPage() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
 
-  // Load all questions once, when the page opens.
+  // Load all questions when the page opens.
   useEffect(() => {
     async function load() {
       try {
@@ -27,11 +28,40 @@ export default function DiscussionPage() {
     load();
   }, []);
 
+  // Polling (Efficient Communication with the Backend lecture): ask again
+  // every 5 seconds, so what the rest of the group adds or deletes
+  // shows up without refreshing the page.
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        setQuestions(await fetchQuestions());
+      } catch (error) {
+        // A missed poll is not worth an error message: the next one tries again.
+        console.error(error);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval); // the page is closed: stop asking
+  }, []);
+
   async function handleAdd(text, kind) {
     setError("");
     try {
       const newQuestion = await createQuestion(text, kind);
       setQuestions((current) => [...current, newQuestion]);
+    } catch (error) {
+      setError(error.message);
+    }
+  }
+
+  // Same as handleRemove in ToDoList from the lectures
+  async function handleRemove(questionId) {
+    setError("");
+    try {
+      await deleteQuestion(questionId);
+      setQuestions((current) =>
+        current.filter((question) => question.id !== questionId),
+      );
     } catch (error) {
       setError(error.message);
     }
@@ -55,17 +85,12 @@ export default function DiscussionPage() {
   const groupQuestions = questions.filter(
     (question) => question.kind === "group",
   );
-  const supervisorQuestions = questions.filter(
-    (question) => question.kind === "supervisor",
-  );
-
   return (
     <main className="home-page discussion-page">
       <header className="home-header">
         <h1>Discussions</h1>
         <p>
-          Talk things through with your thesis group, and collect questions for
-          your supervisor.
+          Talk things through with your thesis group.
         </p>
       </header>
 
@@ -94,7 +119,11 @@ export default function DiscussionPage() {
               aria-labelledby="group-heading"
             >
               {groupQuestions.map((question) => (
-                <QuestionItem key={question.id} question={question} />
+                <QuestionItem
+                  key={question.id}
+                  question={question}
+                  onRemove={handleRemove}
+                />
               ))}
             </ul>
           )}
@@ -106,37 +135,6 @@ export default function DiscussionPage() {
           />
         </section>
 
-        <section className="summary-card discussion-card">
-          <header className="summary-heading">
-            <div>
-              <h2 id="supervisor-heading">
-                Questions for your supervisor ({supervisorQuestions.length})
-              </h2>
-              <p>Visible to your supervisor</p>
-            </div>
-          </header>
-          {supervisorQuestions.length === 0 ? (
-            <p className="summary-empty">
-              No questions for your supervisor yet.
-            </p>
-          ) : (
-            <ul
-              className="question-list"
-              role="list"
-              aria-labelledby="supervisor-heading"
-            >
-              {supervisorQuestions.map((question) => (
-                <QuestionItem key={question.id} question={question} />
-              ))}
-            </ul>
-          )}
-          <NewQuestionForm
-            id="new-supervisor-question"
-            label="New question for your supervisor"
-            buttonText="+ Add question"
-            onAdd={(text) => handleAdd(text, "supervisor")}
-          />
-        </section>
       </div>
     </main>
   );

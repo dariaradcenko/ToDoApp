@@ -1,4 +1,16 @@
 /* STyling just for the discuission page*/
+
+/* Only one card now, so keep the page in one centred column
+   instead of the two-column grid used on the overview page. */
+.discussion-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+.discussion-page .home-task-panels {
+  display: block;
+}
 .discussion-card {
   display: flex;
   flex-direction: column;
@@ -12,6 +24,12 @@
 }
 .question-item {
   border-bottom: 1px solid #e5edfa;
+}
+
+.question-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .question-toggle {
@@ -43,6 +61,29 @@
 .question-chevron {
   color: #285aad;
   font-size: 10px;
+}
+
+/* Same look as the delete button on tasks.
+   The spacer takes the same room when there is no delete button,
+   so the arrows line up on every row. */
+.question-delete,
+.question-delete-spacer {
+  flex-shrink: 0;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #8390a4;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.question-delete:hover {
+  border-color: #f1d4d4;
+  background: #fff1f1;
+  color: #9b2323;
 }
 
 .question-replies {

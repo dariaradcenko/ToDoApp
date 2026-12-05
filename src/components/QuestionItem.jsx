@@ -3,7 +3,7 @@ import NewQuestionForm from "./NewQuestionForm.jsx";
 import { fetchReplies, createReply } from "../services/discussionServices.js";
 
 // Like ToDoItem from the lectures
-export default function QuestionItem({ question }) {
+export default function QuestionItem({ question, onRemove }) {
   const [open, setOpen] = useState(false);
   const [replies, setReplies] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -20,6 +20,10 @@ export default function QuestionItem({ question }) {
       }
     }
     load();
+
+    // While the replies are open, check for new ones every 5 seconds.
+    const interval = setInterval(load, 5000);
+    return () => clearInterval(interval); // closed again: stop asking
   }, [open, question.id]);
 
   async function handleAddReply(text) {
@@ -33,20 +37,43 @@ export default function QuestionItem({ question }) {
     }
   }
 
+  function handleRemoveClick() {
+    // Deleting also removes all the replies, so ask first.
+    if (window.confirm(`Delete "${question.text}" and all its replies?`)) {
+      onRemove(question.id);
+    }
+  }
+
   return (
     <li className="question-item">
-      <button
-        type="button"
-        className="question-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <span className="question-text">{question.text}</span>
-        <span className="question-meta">{question.authorName}</span>
-        <span className="question-chevron" aria-hidden="true">
-          {open ? "▲" : "▼"}
-        </span>
-      </button>
+      <div className="question-row">
+        <button
+          type="button"
+          className="question-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="question-text">{question.text}</span>
+          <span className="question-meta">{question.authorName}</span>
+          <span className="question-chevron" aria-hidden="true">
+            {open ? "▲" : "▼"}
+          </span>
+        </button>
+        {/* Only the person who wrote it can delete it (like canDelete in ToDoItem) */}
+        {question.canDelete ? (
+          <button
+            type="button"
+            className="question-delete"
+            onClick={handleRemoveClick}
+            aria-label={`Delete ${question.text}`}
+            title="Delete discussion point"
+          >
+            ×
+          </button>
+        ) : (
+          <span className="question-delete-spacer" aria-hidden="true" />
+        )}
+      </div>
 
       {open && (
         <div className="question-replies">

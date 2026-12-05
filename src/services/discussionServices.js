@@ -5,17 +5,27 @@ import { fetchLists } from "./listServices.js";
 const Question = Parse.Object.extend("Question");
 const Reply = Parse.Object.extend("Reply");
 
-// A question is either for the thesis group or for the supervisor.
-// Each kind is attached to one type of list, so it gets that list's permissions.
-const LIST_TYPE_FOR = { group: "shared", supervisor: "supervisor" };
+// Discussion points belong to the thesis group's shared list,
+// so they get that list's permissions.
+const LIST_TYPE_FOR = { group: "shared" };
 
 // Components get plain objects, never Parse objects (week 8).
 function toPlainQuestion(record) {
+  const user = Parse.User.current();
+  const acl = record.getACL();
   return {
     id: record.id,
     text: record.get("text"),
     kind: record.get("kind"),
     authorName: record.get("authorName") ?? "Someone",
+    // Same idea as canWrite in todoServices: only show the delete button
+    // if the logged-in user wrote it AND the database lets them change it.
+    canDelete: Boolean(
+      user &&
+        record.get("author")?.id === user.id &&
+        acl &&
+        (acl.getPublicWriteAccess() || acl.getWriteAccess(user)),
+    ),
   };
 }
 
@@ -36,7 +46,7 @@ export async function fetchQuestions() {
   return results.map(toPlainQuestion);
 }
 
-// kind is "group" or "supervisor".
+// kind is "group" (the only kind left now that supervisor questions are gone).
 export async function createQuestion(text, kind) {
   const user = Parse.User.current();
 
@@ -46,9 +56,7 @@ export async function createQuestion(text, kind) {
   const listInfo = lists.find((list) => list.type === LIST_TYPE_FOR[kind]);
   if (!listInfo) {
     throw new Error(
-      kind === "group"
-        ? "You don't have a shared group list yet, so nobody could see this discussion point."
-        : "You don't have a supervisor list yet, so your supervisor couldn't see this question.",
+      "You don't have a shared group list yet, so nobody could see this discussion point.",
     );
   }
   const list = await new Parse.Query("List").get(listInfo.id);
@@ -61,10 +69,26 @@ export async function createQuestion(text, kind) {
   question.set("authorName", user.get("username"));
   // The question copies the list's permissions, the same trick createTodo uses:
   // whoever can see the list can see the question.
-  const acl = list.getACL();
-  if (acl) question.setACL(acl);
+  // Group members can only read the shared list, so we also give the author
+  // write access, otherwise they could never delete their own question.
+  const acl = list.getACL()
+    ? new Parse.ACL(list.getACL().toJSON())
+    : new Parse.ACL();
+  acl.setWriteAccess(user, true);
+  question.setACL(acl);
 
   return toPlainQuestion(await question.save());
+}
+
+// Same as deleteTodo from the lectures, but the replies go too,
+// so no replies are left behind pointing at a deleted question.
+export async function deleteQuestion(questionId) {
+  const question = Question.createWithoutData(questionId);
+  const query = new Parse.Query(Reply);
+  query.equalTo("question", question);
+  const replies = await query.find();
+  await Parse.Object.destroyAll(replies);
+  await question.destroy();
 }
 
 // All replies to one question, oldest first.
