@@ -4,6 +4,7 @@ import { createTodo } from "../services/todoServices";
 import NewTodoForm from "./NewTodoForm";
 import ToDoList from "./ToDoList";
 import SupervisorSuggestions from "./SupervisorSuggestions";
+import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 import "../pages/TaskPage.css";
 
 export default function ListHandler({ userId }) {
@@ -39,6 +40,16 @@ export default function ListHandler({ userId }) {
       active = false;
     };
   }, [userId]);
+
+  // Auto-refresh: pick up lists that were added or removed by someone else.
+  // Each list refreshes its own tasks (see ToDoList).
+  useInterval(async () => {
+    try {
+      setLists(await fetchLists());
+    } catch (error) {
+      console.error("Could not refresh lists:", error);
+    }
+  }, REFRESH_MS);
 
   async function handleAdd(text, date, prio, listId) {
     await createTodo(text, date, prio, listId);

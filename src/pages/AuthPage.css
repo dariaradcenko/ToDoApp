@@ -1,0 +1,91 @@
+/* Styling just for the login page: one card in the middle of the screen */
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: #f5f7ff;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 36px 32px 32px;
+  border: 1px solid #dceafa;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 32px rgba(31, 45, 77, 0.08);
+  text-align: center;
+}
+.auth-card h1 {
+  margin: 0;
+  color: #080b10;
+  font-size: 30px;
+}
+.auth-subtitle {
+  margin: 8px 0 24px;
+  color: #52627a;
+  font-size: 14px;
+}
+
+.auth-error {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff1f1;
+  color: #9b2323;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* Username on top, password underneath, then the buttons */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.auth-form label {
+  margin-bottom: 6px;
+  color: #27364e;
+  font-size: 13px;
+  font-weight: 700;
+}
+.auth-form input {
+  margin-bottom: 18px;
+  padding: 11px 12px;
+  border: 1px solid #c8d3e3;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+}
+.auth-form input:focus {
+  border-color: #285aad;
+  outline: 3px solid #dceafa;
+}
+
+.auth-button {
+  padding: 11px 14px;
+  border: 1px solid #285aad;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-button--primary {
+  margin-top: 6px;
+  background: #285aad;
+  color: white;
+}
+.auth-button--primary:hover {
+  background: #20498c;
+}
+.auth-button--secondary {
+  margin-top: 10px;
+  background: white;
+  color: #285aad;
+}
+.auth-button--secondary:hover {
+  background: #eaf2ff;
+}

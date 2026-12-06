@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { fetchLists } from "../services/listServices";
 import { fetchTodos } from "../services/todoServices";
+import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 import "./CalendarPage.css";
 
 // Convert dates to YYYY-MM-DD
@@ -18,6 +19,28 @@ function dateKey(date) {
   return String(date).slice(0, 10);
 }
 
+// All tasks from every task list, with the name of the list they are in.
+async function fetchCalendarTasks() {
+  const lists = await fetchLists();
+
+  // Exclude supervisor suggestions
+  const taskLists = lists.filter((list) => list.type !== "supervisor");
+
+  // Fetch tasks from each list
+  const results = await Promise.all(
+    taskLists.map(async (list) => {
+      const todos = await fetchTodos(list.id);
+
+      return todos.map((todo) => ({
+        ...todo,
+        listName: list.name,
+      }));
+    }),
+  );
+
+  return results.flat();
+}
+
 export default function CalendarPage() {
   const [tasks, setTasks] = useState([]);
   const [error, setError] = useState("");
@@ -30,25 +53,10 @@ export default function CalendarPage() {
 
     async function loadTasks() {
       try {
-        const lists = await fetchLists();
-
-        // Exclude supervisor suggestions
-        const taskLists = lists.filter((list) => list.type !== "supervisor");
-
-        // Fetch tasks from each list
-        const results = await Promise.all(
-          taskLists.map(async (list) => {
-            const todos = await fetchTodos(list.id);
-
-            return todos.map((todo) => ({
-              ...todo,
-              listName: list.name,
-            }));
-          }),
-        );
+        const result = await fetchCalendarTasks();
 
         if (active) {
-          setTasks(results.flat());
+          setTasks(result);
         }
       } catch (err) {
         if (active) {
@@ -63,6 +71,15 @@ export default function CalendarPage() {
       active = false;
     };
   }, []);
+
+  // Auto-refresh: reload the tasks every few seconds (polling).
+  useInterval(async () => {
+    try {
+      setTasks(await fetchCalendarTasks());
+    } catch (err) {
+      console.error("Could not refresh reminders:", err);
+    }
+  }, REFRESH_MS);
 
   // STEP 2: Calendar calculations
   const year = currentMonth.getFullYear();
