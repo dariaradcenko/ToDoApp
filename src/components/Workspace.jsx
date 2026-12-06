@@ -5,7 +5,6 @@ import { setTodoDone, setSharedTodoDone } from "../services/todoServices.js";
 import { checkIsSupervisor } from "../services/authServices.js";
 import HomePage from "../pages/HomePage.jsx";
 import ListHandler from "./ListHandler.jsx";
-import CalendarPage from "../pages/CalendarPage.jsx";
 import QuestionsPage from "../pages/QuestionsPage.jsx";
 import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 
@@ -163,7 +162,6 @@ export default function Workspace({ userId, onLogout }) {
               />
             }
           />
-          <Route path="/reminders" element={<CalendarPage />} />
           <Route path="/questions" element={<QuestionsPage />} />
           <Route
             path="*"
@@ -195,7 +193,6 @@ function WorkspaceSidebar({ onLogout }) {
       <p className="workspace-label">Workspace</p>
       <nav aria-label="Workspace">
         <NavLink to="/overview">Overview</NavLink>
-        <NavLink to="/reminders">Reminders</NavLink>
         <NavLink to="/tasks">Task lists</NavLink>
         <NavLink to="/questions">Questions</NavLink>
       </nav>

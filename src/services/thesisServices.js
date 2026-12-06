@@ -49,8 +49,8 @@ function cleanProject(input) {
 // Keep basic checks here as well as the form's required/min/type attributes.
 // Return an error message, or an empty string when the values are valid.
 export function getProjectError(project) {
-  if (!project.name || !project.title) {
-    return "Please enter your name and project name.";
+  if (!project.title) {
+    return "Please enter your project name.";
   }
   if (!project.startDate || !project.deadline) {
     return "Please choose a start date and deadline.";
@@ -149,7 +149,7 @@ export async function fetchHomepageTaskData() {
         date: record.get("date")?.toISOString() ?? null,
         listId: list.id,
         listType: list.type,
-        canWrite: list.type !== "supervisor" && canWrite(record),
+        canWrite: canWrite(record),
       }));
     }),
   );

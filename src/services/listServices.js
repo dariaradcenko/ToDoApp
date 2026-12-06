@@ -12,14 +12,11 @@ export async function fetchLists() {
   const sharedQuery = new parse.Query(List);
   sharedQuery.equalTo("type", "shared");
 
-  const supervisorQuery = new parse.Query(List);
-  supervisorQuery.equalTo("type", "supervisor");
-
-  const query = parse.Query.or(privateQuery, sharedQuery, supervisorQuery);
+  const query = parse.Query.or(privateQuery, sharedQuery);
 
   const results = await query.find();
 
-  const listOrder = { private: 1, shared: 2, supervisor: 3 };
+  const listOrder = { private: 1, shared: 2 };
 
   return results
     .map((list) => ({

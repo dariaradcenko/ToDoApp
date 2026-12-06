@@ -1,5 +1,4 @@
 import Parse from "./parse.js";
-import { fetchLists } from "./listServices.js";
 
 // Two tables in Back4App: Question and Reply.
 const Question = Parse.Object.extend("Question");
@@ -37,34 +36,6 @@ function canWrite(record) {
   );
 }
 
-function aclForEveryoneOnList(list, user) {
-  const listAcl = list.getACL();
-  if (!listAcl) return null;
-
-  const acl = new Parse.ACL(listAcl.toJSON());
-  for (const [key, access] of Object.entries(listAcl.toJSON())) {
-    if (key === "*" || !access.read) continue; // never give the public write access
-    if (key.startsWith("role:")) {
-      acl.setRoleWriteAccess(key.slice("role:".length), true);
-    } else {
-      acl.setWriteAccess(key, true);
-    }
-  }
-  acl.setWriteAccess(user, true);
-  return acl;
-}
-
-async function findSupervisorList() {
-  const lists = await fetchLists();
-  const listInfo = lists.find((list) => list.type === "supervisor");
-  if (!listInfo) {
-    throw new Error(
-      "There is no supervisor list yet, so your supervisor couldn't see this question.",
-    );
-  }
-  return await new Parse.Query("List").get(listInfo.id);
-}
-
 // Every question for the supervisor that this user is allowed to see, newest first.
 export async function fetchQuestions() {
   const query = new Parse.Query(Question);
@@ -76,16 +47,17 @@ export async function fetchQuestions() {
 
 export async function createQuestion(text) {
   const user = Parse.User.current();
-  const list = await findSupervisorList();
 
   const question = new Question();
+
   question.set("text", text);
   question.set("kind", "supervisor");
-  question.set("list", list);
-  question.set("author", user);
   question.set("authorName", user.get("username"));
-  const acl = aclForEveryoneOnList(list, user);
-  if (acl) question.setACL(acl);
+
+  const acl = new Parse.ACL(user);
+  acl.setRoleReadAccess("supervisor", true);
+
+  question.setACL(acl);
 
   return toPlainQuestion(await question.save());
 }

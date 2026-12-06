@@ -10,7 +10,6 @@ import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 import "./TaskPage.css";
 import "./QuestionsPage.css";
 
-// Questions for the supervisor. Built like SupervisorSuggestions on the task page
 export default function QuestionsPage() {
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,9 +19,10 @@ export default function QuestionsPage() {
   const [isSupervisor, setIsSupervisor] = useState(false);
   const [checkingRole, setCheckingRole] = useState(true);
 
-  // Same role check as SupervisorSuggestions.
+  // Check whether the user is a supervisor
   useEffect(() => {
     let active = true;
+
     async function loadRole() {
       try {
         const result = await checkIsSupervisor();
@@ -33,14 +33,18 @@ export default function QuestionsPage() {
         if (active) setCheckingRole(false);
       }
     }
+
     loadRole();
+
     return () => {
       active = false;
     };
   }, []);
 
+  // Fetch questions
   useEffect(() => {
     let active = true;
+
     async function load() {
       try {
         const result = await fetchQuestions();
@@ -51,12 +55,15 @@ export default function QuestionsPage() {
         if (active) setLoading(false);
       }
     }
+
     load();
+
     return () => {
       active = false;
     };
   }, []);
 
+  // Automatically refresh questions
   useInterval(async () => {
     try {
       setQuestions(await fetchQuestions());
@@ -65,11 +72,18 @@ export default function QuestionsPage() {
     }
   }, REFRESH_MS);
 
+  // Add a question
   async function handleAdd(event) {
     event.preventDefault();
-    if (!text.trim() || saving) return;
+
+    if (!text.trim()) {
+      setError("Please enter a question.");
+      return;
+    }
+
     setSaving(true);
     setError("");
+
     try {
       const newQuestion = await createQuestion(text.trim());
       setQuestions((current) => [newQuestion, ...current]);
@@ -81,21 +95,15 @@ export default function QuestionsPage() {
     }
   }
 
-  // Same as handleRemove in ToDoList from the lectures.
+  // Delete a question
   async function handleRemove(questionId) {
     setError("");
-    try {
-      await deleteQuestion(questionId);
-      setQuestions((current) =>
-        current.filter((question) => question.id !== questionId),
-      );
-    } catch (error) {
-      setError(
-        error.code === 101
-          ? "This question can't be deleted from the app. It was made before deleting was added; remove it in Back4App."
-          : error.message,
-      );
-    }
+
+    await deleteQuestion(questionId);
+
+    setQuestions((current) =>
+      current.filter((question) => question.id !== questionId),
+    );
   }
 
   return (
@@ -103,7 +111,9 @@ export default function QuestionsPage() {
       <header className="tasks-page__heading">
         <div>
           <p className="tasks-page__eyebrow">THESIS WORKSPACE</p>
+
           <h1>Questions</h1>
+
           <p>
             {isSupervisor
               ? "Read and answer the questions from your thesis group."
@@ -111,12 +121,6 @@ export default function QuestionsPage() {
           </p>
         </div>
       </header>
-
-      {error && (
-        <p className="tasks-page__error" role="alert">
-          {error}
-        </p>
-      )}
 
       {!checkingRole && !isSupervisor && (
         <section
@@ -126,27 +130,44 @@ export default function QuestionsPage() {
           <div className="tasks-page__section-heading">
             <div>
               <h2 id="new-question-title">Ask a question</h2>
+
               <p>Your supervisor and your thesis group will see it.</p>
             </div>
           </div>
-          <form className="questions-page__form" onSubmit={handleAdd}>
-            <div className="tasks-page__field">
-              <label htmlFor="question-text">Question</label>
-              <input
-                id="question-text"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="e.g. Is our method section detailed enough?"
-                autoComplete="off"
-              />
+
+          <form
+            className="questions-page__form"
+            onSubmit={handleAdd}
+            noValidate
+          >
+            {/* NEW: Horizontal container */}
+            <div className="question-form-row">
+              <div className="tasks-page__field">
+                <label htmlFor="question-text">Question</label>
+
+                <input
+                  id="question-text"
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder="e.g. Is our method section detailed enough?"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+              <button
+                className="tasks-page__primary-button"
+                type="submit"
+                disabled={saving}
+              >
+                {saving ? "Saving…" : "+ Add question"}
+              </button>
             </div>
-            <button
-              type="submit"
-              className="tasks-page__primary-button"
-              disabled={saving || !text.trim()}
-            >
-              {saving ? "Saving…" : "+ Add question"}
-            </button>
+
+            {error && (
+              <p className="tasks-page__error" role="alert">
+                {error}
+              </p>
+            )}
           </form>
         </section>
       )}
@@ -160,17 +181,20 @@ export default function QuestionsPage() {
             <span className="tasks-page__list-kind tasks-page__list-kind--supervisor">
               SUPERVISION
             </span>
+
             <h2 id="questions-title">
               {isSupervisor
                 ? "Questions from your group"
                 : "Questions for your supervisor"}
             </h2>
+
             <p>
               {isSupervisor
-                ? "Open a question to answer it"
-                : "Open a question to see the answers"}
+                ? "Open a question to answer it."
+                : "Open a question to see the answers."}
             </p>
           </div>
+
           <span className="tasks-page__count">
             {questions.length}{" "}
             {questions.length === 1 ? "question" : "questions"}
@@ -184,7 +208,9 @@ export default function QuestionsPage() {
             <span className="tasks-page__empty-icon" aria-hidden="true">
               ✦
             </span>
+
             <p>No questions yet</p>
+
             <small>
               {isSupervisor
                 ? "Your group hasn't asked anything yet."

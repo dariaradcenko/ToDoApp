@@ -85,20 +85,22 @@ export default function ToDoList({
     const newDone = !todo.done;
 
     try {
-      if (todo.listType === "shared") {
+      if (listType === "shared") {
         await setSharedTodoDone(id, newDone);
       } else {
         await setTodoDone(id, newDone);
       }
 
-      // Update React state
       setTodos((current) =>
         current.map((task) =>
           task.id === id ? { ...task, done: newDone } : task,
         ),
       );
+
+      console.log("Task successfully updated");
     } catch (error) {
-      console.error("Could not update task:", error);
+      console.error("Could not save task:", error);
+      setError(error.message);
     }
   }
 
@@ -129,15 +131,16 @@ export default function ToDoList({
   const completed = todos.filter((todo) => todo.done).length;
   const description =
     listType === "private"
-      ? "Only visible to you"
-      : "Collaborate on tasks with your thesis group";
-
-  console.log("listtype:" + listType);
-  console.log("issupervisor:" + isSupervisor);
+      ? "Only visible to you."
+      : "Collaborate on tasks with your thesis group.";
 
   return (
     <div className="tasks-page__todo-list">
-      <div className="tasks-page__list-heading">
+      <div
+        className={`tasks-page__list-heading ${
+          isSupervisor ? "supervisor-heading" : ""
+        }`}
+      >
         <div>
           <span
             className={`tasks-page__list-kind tasks-page__list-kind--${listType}`}
@@ -145,7 +148,7 @@ export default function ToDoList({
             {listType === "private" ? "PERSONAL" : "SHARED"}
           </span>
           <h2>{listTitle}</h2>
-          <p>{description}</p>
+          {!isSupervisor && <p>{description}</p>}
         </div>
         <span className="tasks-page__count">
           {todos.length} {todos.length === 1 ? "task" : "tasks"}

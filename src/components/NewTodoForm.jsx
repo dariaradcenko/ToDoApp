@@ -10,8 +10,22 @@ export default function NewTodoForm({ onAdd, lists = [] }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setError("");
 
-    if (!text.trim() || !listId || !date || saving) return;
+    if (!text.trim()) {
+      setError("Please enter a task name.");
+      return;
+    }
+
+    if (!date) {
+      setError("Please select a due date.");
+      return;
+    }
+
+    if (!listId) {
+      setError("Please select a list.");
+      return;
+    }
 
     setSaving(true);
 
@@ -30,7 +44,7 @@ export default function NewTodoForm({ onAdd, lists = [] }) {
   }
 
   return (
-    <form className="tasks-page__task-form" onSubmit={handleSubmit}>
+    <form className="tasks-page__task-form" onSubmit={handleSubmit} noValidate>
       <div className="tasks-page__field tasks-page__field--task">
         <label htmlFor="new-task-text">Task name</label>
         <input
@@ -81,21 +95,21 @@ export default function NewTodoForm({ onAdd, lists = [] }) {
           ))}
         </select>
       </div>
-      <div className="tasks-page__form-actions">
+      <div className="tasks-submit">
         <button
           className="tasks-page__primary-button"
           type="submit"
-          disabled={!text.trim() || !listId || !date || saving}
+          disabled={saving}
         >
           {saving ? "Saving…" : "+ Add task"}
         </button>
+
+        {error && (
+          <p className="tasks-page__error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      {error && (
-        <p
-          className="tasks-page__error tasks-page__form-error"
-          role="alert"
-        ></p>
-      )}
     </form>
   );
 }

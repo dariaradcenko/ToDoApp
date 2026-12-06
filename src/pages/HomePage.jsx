@@ -6,8 +6,8 @@ import {
 } from "../services/thesisServices.js";
 import { formatTaskDate, getTaskOverview } from "../utils/taskDates.js";
 import { checkIsSupervisor } from "../services/authServices.js";
-import canCompleteTask from "../components/Workspace.jsx";
 import "./HomePage.css";
+import { getUsername } from "../services/authServices.js";
 
 export default function HomePage({
   lists,
@@ -25,10 +25,11 @@ export default function HomePage({
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState("");
   const { tasks, openTasks } = getTaskOverview(todos, lists);
+  const [isSupervisor, setIsSupervisor] = useState(false);
+  const [checkingRole, setCheckingRole] = useState(true);
+
   const currentTask =
     tasks.find((todo) => todo.id === project?.currentTaskId) || openTasks[0];
-
-  const [isSupervisor, setIsSupervisor] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -36,12 +37,11 @@ export default function HomePage({
     async function loadRole() {
       try {
         const result = await checkIsSupervisor();
-
-        if (active) {
-          setIsSupervisor(result);
-        }
+        if (active) setIsSupervisor(result);
       } catch (error) {
-        console.error("Could not check role:", error);
+        if (active) setError(error.message);
+      } finally {
+        if (active) setCheckingRole(false);
       }
     }
 
@@ -111,27 +111,33 @@ export default function HomePage({
     <main id="overview" className="home-page">
       <header className="home-header">
         <div className="home-heading-row">
-          <h1>{project ? `Welcome, ${project.name}` : "Welcome"}</h1>
+          <h1>{`Welcome, ${getUsername()}`}</h1>
           <div className="home-heading-actions">
             <span className="save-message" role="status">
               {projectLoading ? "Loading project…" : message}
             </span>
-            <button
-              className="edit-project-button"
-              type="button"
-              disabled={!project || projectLoading || Boolean(projectError)}
-              aria-expanded={isEditing}
-              aria-controls="project-details"
-              onClick={() => {
-                setIsEditing(true);
-                setMessage("");
-              }}
-            >
-              Edit project
-            </button>
+            {!checkingRole && !isSupervisor && (
+              <button
+                className="edit-project-button"
+                type="button"
+                disabled={!project || projectLoading || Boolean(projectError)}
+                aria-expanded={isEditing}
+                aria-controls="project-details"
+                onClick={() => {
+                  setIsEditing(true);
+                  setMessage("");
+                }}
+              >
+                Edit project
+              </button>
+            )}
           </div>
         </div>
-        <p>Here’s what’s happening with your thesis today.</p>
+        <p>
+          {isSupervisor
+            ? "Here’s what’s happening with your students' thesis today."
+            : "Here’s what’s happening with your thesis today."}
+        </p>
       </header>
 
       {projectError && (
@@ -305,6 +311,7 @@ function ProjectEditor({ project, tasks, tasksLoading, onSave, onCancel }) {
       id="project-editor"
       className="project-editor"
       onSubmit={handleSubmit}
+      noValidate
       aria-labelledby="editor-title"
     >
       <h2 id="editor-title">Edit project</h2>
@@ -312,15 +319,6 @@ function ProjectEditor({ project, tasks, tasksLoading, onSave, onCancel }) {
       <fieldset disabled={saving}>
         <legend className="visually-hidden">Project details</legend>
         <div className="project-editor-fields">
-          <label>
-            Your name
-            <input
-              name="name"
-              value={draft.name}
-              onChange={handleChange}
-              required
-            />
-          </label>
           <label>
             Project name
             <input

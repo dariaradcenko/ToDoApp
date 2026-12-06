@@ -6,6 +6,11 @@ export default function ToDoItem({
   canComplete,
   canDelete,
 }) {
+  function handleRemoveClick() {
+    if (window.confirm(`Delete "${todo.text}"?`)) {
+      onRemove(todo.id);
+    }
+  }
   return (
     <li
       className={`tasks-page__item${todo.done ? " tasks-page__item--done" : ""}`}
@@ -39,7 +44,7 @@ export default function ToDoItem({
         <button
           className="tasks-page__remove-button"
           type="button"
-          onClick={() => onRemove(todo.id)}
+          onClick={handleRemoveClick}
           aria-label={`Delete ${todo.text}`}
           title="Delete task"
         >
