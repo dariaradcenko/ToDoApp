@@ -1,39 +1,38 @@
 import { useState } from "react";
-import Parse from "parse";
-import { createPrivateList } from "../services/listServices";
+import { signUp, logIn } from "../services/authServices";
 import "./AuthPage.css";
 
+// Create the authentication page
 export default function AuthPage({ onAuthenticated }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
+  // Allow new users to sign up
   async function handleSignUp(e) {
     e.preventDefault();
     setError("");
     try {
-      const user = new Parse.User();
-      user.set("username", username);
-      user.set("password", password);
-      await user.signUp();
-      await createPrivateList();
+      const user = await signUp(username, password);
       onAuthenticated(user);
     } catch (err) {
       setError(err.message);
     }
   }
 
+  // Allow existing users to log in
   async function handleLogin(e) {
     e.preventDefault();
     setError("");
     try {
-      const user = await Parse.User.logIn(username, password);
+      const user = await logIn(username, password);
       onAuthenticated(user);
     } catch (err) {
       setError(err.message);
     }
   }
 
+  // Layout of the authentication page
   return (
     <main className="auth-page">
       <div className="auth-card">
@@ -45,8 +44,6 @@ export default function AuthPage({ onAuthenticated }) {
             {error}
           </p>
         )}
-
-        {/* Pressing Enter logs in, because Log In is the form's submit button */}
         <form className="auth-form" onSubmit={handleLogin}>
           <label htmlFor="auth-username">Username</label>
           <input

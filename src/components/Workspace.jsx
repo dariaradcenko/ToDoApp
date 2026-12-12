@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fetchHomepageTaskData } from "../services/thesisServices.js";
-import { setTodoDone, setSharedTodoDone } from "../services/todoServices.js";
 import { checkIsSupervisor } from "../services/authServices.js";
-import HomePage from "../pages/HomePage.jsx";
-import ListHandler from "./ListHandler.jsx";
-import QuestionsPage from "../pages/QuestionsPage.jsx";
 import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
+import HomePage from "../pages/HomePage.jsx";
+import TaskPage from "../pages/TaskPage.jsx";
+import QuestionsPage from "../pages/QuestionsPage.jsx";
 
-// Task data and route selection stay together in this homepage-only component.
+// Manage navigation and
 export default function Workspace({ userId, onLogout }) {
   const { pathname } = useLocation();
   const [data, setData] = useState({
@@ -17,35 +16,43 @@ export default function Workspace({ userId, onLogout }) {
     loading: true,
     error: "",
   });
-  const [pendingIds, setPendingIds] = useState([]);
   const [actionError, setActionError] = useState("");
 
+  // Get task data when workspace opens or something changes
   useEffect(() => {
+    if (pathname !== "/overview") return;
+
     let active = true;
+
     async function load() {
       try {
         const result = await fetchHomepageTaskData();
-        if (active) setData({ ...result, loading: false, error: "" });
+
+        if (active) {
+          setData({ ...result, loading: false, error: "" });
+        }
       } catch {
-        if (active)
+        if (active) {
           setData({
             lists: [],
             todos: [],
             loading: false,
             error: "Tasks could not be loaded. Refresh the page to try again.",
           });
+        }
       }
     }
+
     load();
     return () => {
       active = false;
     };
   }, [userId, pathname]);
 
-  // Auto-refresh for the Overview: reload the task data every few seconds,
-  // without the loading message, so the page doesn't flicker.
+  // Auto-refresh whenever another user modified something
   useInterval(async () => {
-    if (pathname !== "/overview") return; // only while the Overview is open
+    if (pathname !== "/overview") return;
+
     try {
       const result = await fetchHomepageTaskData();
       setData((current) => ({ ...current, ...result, error: "" }));
@@ -54,12 +61,15 @@ export default function Workspace({ userId, onLogout }) {
     }
   }, REFRESH_MS);
 
+  // Check if the user is a supervisor for access management, so we don't have to do it on every page seperately
   const [isSupervisor, setIsSupervisor] = useState(null);
+  const [roleError, setRoleError] = useState("");
 
   useEffect(() => {
     let active = true;
 
     setIsSupervisor(null);
+    setRoleError("");
 
     async function loadRole() {
       try {
@@ -69,7 +79,9 @@ export default function Workspace({ userId, onLogout }) {
           setIsSupervisor(result);
         }
       } catch (error) {
-        console.error("Could not check role:", error);
+        if (active) {
+          setRoleError("Could not check role");
+        }
       }
     }
 
@@ -80,73 +92,27 @@ export default function Workspace({ userId, onLogout }) {
     };
   }, [userId]);
 
-  function getListType(todo) {
-    if (todo.listType) {
-      return todo.listType;
-    }
-
-    const list = data.lists.find((list) => list.id === todo.listId);
-
-    return list?.type;
+  // Error if a user's role cannot be found
+  if (roleError) {
+    return <p role="alert">{roleError}</p>;
   }
 
-  function canCompleteTask(todo) {
-    if (!todo) return false;
-
-    if (todo.listType === "shared") {
-      return isSupervisor === false;
-    }
-
-    return Boolean(todo.canWrite);
+  // Wait for the role check before loading the workspace
+  if (isSupervisor === null) {
+    return <p role="status">Loading workspace…</p>;
   }
 
-  // Reuse the teammate's existing public save function without changing its code.
-  // Update the homepage only after Back4App accepts the change.
-  async function handleToggle(id) {
-    if (pendingIds.includes(id)) return;
-
-    const todo = data.todos.find((item) => item.id === id);
-
-    if (!todo || !canCompleteTask(todo)) return;
-
-    const newDone = !todo.done;
-
-    setPendingIds((current) => [...current, id]);
-    setActionError("");
-
-    try {
-      if (getListType(todo) === "shared") {
-        // Shared tasks use Cloud Code
-        await setSharedTodoDone(id, newDone);
-      } else {
-        // Private tasks use existing service
-        await setTodoDone(id, newDone);
-      }
-
-      setData((current) => ({
-        ...current,
-        todos: current.todos.map((item) =>
-          item.id === id ? { ...item, done: newDone } : item,
-        ),
-      }));
-    } catch (error) {
-      console.error("Could not update task:", error);
-
-      setActionError("The task could not be saved. Please try again.");
-    } finally {
-      setPendingIds((current) => current.filter((item) => item !== id));
-    }
-  }
+  // Layout for the workspace
   return (
     <div className="workspace-shell">
       <WorkspaceSidebar onLogout={onLogout} />
+
       <div className="workspace-content">
         {actionError && (
           <p className="workspace-error" role="alert">
             {actionError}
           </p>
         )}
-        {/* Routes picks a screen from the URL, as in the professor's example. */}
         <Routes>
           <Route
             path="/overview"
@@ -156,13 +122,16 @@ export default function Workspace({ userId, onLogout }) {
                 todos={data.todos}
                 loading={data.loading}
                 error={data.error}
-                pendingIds={pendingIds}
-                onToggle={handleToggle}
-                canCompleteTask={canCompleteTask}
+                isSupervisor={isSupervisor}
               />
             }
           />
-          <Route path="/questions" element={<QuestionsPage />} />
+
+          <Route
+            path="/questions"
+            element={<QuestionsPage isSupervisor={isSupervisor} />}
+          />
+
           <Route
             path="*"
             element={
@@ -172,13 +141,10 @@ export default function Workspace({ userId, onLogout }) {
               </main>
             }
           />
+
           <Route
             path="/tasks"
-            element={
-              <main className="workspace-placeholder">
-                <ListHandler userId={userId} />
-              </main>
-            }
+            element={<TaskPage userId={userId} isSupervisor={isSupervisor} />}
           />
         </Routes>
       </div>
@@ -186,16 +152,18 @@ export default function Workspace({ userId, onLogout }) {
   );
 }
 
-// Text navigation uses NavLink to highlight the current page automatically.
+// Sidebar navigation
 function WorkspaceSidebar({ onLogout }) {
   return (
     <aside className="workspace-sidebar">
       <p className="workspace-label">Workspace</p>
+
       <nav aria-label="Workspace">
         <NavLink to="/overview">Overview</NavLink>
         <NavLink to="/tasks">Task lists</NavLink>
         <NavLink to="/questions">Questions</NavLink>
       </nav>
+
       <button type="button" className="workspace-logout" onClick={onLogout}>
         Log out
       </button>

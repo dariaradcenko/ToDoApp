@@ -1,16 +1,22 @@
 import { formatTaskDate } from "../utils/taskDates.js";
-export default function ToDoItem({
+
+// Create a single task
+export default function TaskItem({
   todo,
   onToggle,
   onRemove,
   canComplete,
   canDelete,
+  listType,
 }) {
+  // Delete the task
   function handleRemoveClick() {
     if (window.confirm(`Delete "${todo.text}"?`)) {
       onRemove(todo.id);
     }
   }
+
+  // Layout of the task
   return (
     <li
       className={`tasks-page__item${todo.done ? " tasks-page__item--done" : ""}`}
@@ -36,6 +42,11 @@ export default function ToDoItem({
           {todo.date && (
             <span className="tasks-page__item-date">
               Due {formatTaskDate(todo.date)}
+            </span>
+          )}
+          {listType === "shared" && todo.authorName && (
+            <span className="tasks-page__item-date">
+              Created by {todo.authorName}
             </span>
           )}
         </div>

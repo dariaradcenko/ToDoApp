@@ -1,17 +1,20 @@
 import { useState } from "react";
 
-export default function NewTodoForm({ onAdd, lists = [] }) {
+// Create a new form for creating a task
+export default function NewTaskForm({ onAdd, lists = [] }) {
   const [text, setText] = useState("");
   const [date, setDate] = useState("");
   const [prio, setPrio] = useState("low");
   const [listId, setListId] = useState("");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState([]);
+  const [error, setError] = useState("");
 
+  // Helper function to create task when the button is pressed
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
+    // Conditions
     if (!text.trim()) {
       setError("Please enter a task name.");
       return;
@@ -43,6 +46,7 @@ export default function NewTodoForm({ onAdd, lists = [] }) {
     }
   }
 
+  // Layout for the form
   return (
     <form className="tasks-page__task-form" onSubmit={handleSubmit} noValidate>
       <div className="tasks-page__field tasks-page__field--task">

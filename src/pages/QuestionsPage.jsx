@@ -5,43 +5,19 @@ import {
   createQuestion,
   deleteQuestion,
 } from "../services/questionServices.js";
-import { checkIsSupervisor } from "../services/authServices.js";
 import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 import "./TaskPage.css";
 import "./QuestionsPage.css";
 
-export default function QuestionsPage() {
+// Create the questions page
+export default function QuestionsPage({ isSupervisor }) {
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
-  const [isSupervisor, setIsSupervisor] = useState(false);
-  const [checkingRole, setCheckingRole] = useState(true);
 
-  // Check whether the user is a supervisor
-  useEffect(() => {
-    let active = true;
-
-    async function loadRole() {
-      try {
-        const result = await checkIsSupervisor();
-        if (active) setIsSupervisor(result);
-      } catch (error) {
-        if (active) setError(error.message);
-      } finally {
-        if (active) setCheckingRole(false);
-      }
-    }
-
-    loadRole();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Fetch questions
+  // Get questions
   useEffect(() => {
     let active = true;
 
@@ -63,7 +39,7 @@ export default function QuestionsPage() {
     };
   }, []);
 
-  // Automatically refresh questions
+  // Automatically refresh questions whenever there was a modification
   useInterval(async () => {
     try {
       setQuestions(await fetchQuestions());
@@ -106,6 +82,7 @@ export default function QuestionsPage() {
     );
   }
 
+  // Layout for the question's page
   return (
     <main className="tasks-page questions-page">
       <header className="tasks-page__heading">
@@ -114,7 +91,7 @@ export default function QuestionsPage() {
 
           <h1>Questions</h1>
 
-          <p>
+          <p className="page-description">
             {isSupervisor
               ? "Read and answer the questions from your thesis group."
               : "Collect questions for your supervisor and read their answers."}
@@ -122,7 +99,7 @@ export default function QuestionsPage() {
         </div>
       </header>
 
-      {!checkingRole && !isSupervisor && (
+      {!isSupervisor && (
         <section
           className="tasks-page__composer"
           aria-labelledby="new-question-title"
@@ -140,7 +117,6 @@ export default function QuestionsPage() {
             onSubmit={handleAdd}
             noValidate
           >
-            {/* NEW: Horizontal container */}
             <div className="question-form-row">
               <div className="tasks-page__field">
                 <label htmlFor="question-text">Question</label>

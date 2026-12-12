@@ -1,10 +1,9 @@
 import Parse from "./parse.js";
 
-// Two tables in Back4App: Question and Reply.
 const Question = Parse.Object.extend("Question");
 const Reply = Parse.Object.extend("Reply");
 
-// Info from week 8 of the course
+// Convert Parse records into plain JS objects
 function toPlainQuestion(record) {
   return {
     id: record.id,
@@ -15,6 +14,7 @@ function toPlainQuestion(record) {
   };
 }
 
+// Convert Parse records into plain JS objects
 function toPlainReply(record) {
   return {
     id: record.id,
@@ -24,11 +24,11 @@ function toPlainReply(record) {
   };
 }
 
-// Same idea as canWrite in todoServices: can the logged-in user change this?
+// Manage user authorizations
 function canWrite(record) {
   const user = Parse.User.current();
   const acl = record.getACL();
-  if (!acl) return true; // no ACL means everyone may change it
+  if (!acl) return true;
   if (acl.getPublicWriteAccess()) return true;
   if (user && acl.getWriteAccess(user)) return true;
   return Object.entries(acl.toJSON()).some(
@@ -36,47 +36,49 @@ function canWrite(record) {
   );
 }
 
-// Every question for the supervisor that this user is allowed to see, newest first.
+// Get the questions in order
 export async function fetchQuestions() {
   const query = new Parse.Query(Question);
-  query.equalTo("kind", "supervisor");
   query.descending("createdAt");
   const results = await query.find();
   return results.map(toPlainQuestion);
 }
 
+// Create a new question
 export async function createQuestion(text) {
   const user = Parse.User.current();
 
   const question = new Question();
-
   question.set("text", text);
-  question.set("kind", "supervisor");
   question.set("authorName", user.get("username"));
 
   const acl = new Parse.ACL(user);
-  acl.setRoleReadAccess("supervisor", true);
-
+  acl.setPublicReadAccess(true);
   question.setACL(acl);
 
   return toPlainQuestion(await question.save());
 }
 
-// Same as deleteTodo from the lectures
+// Delete a question
 export async function deleteQuestion(questionId) {
-  const question = Question.createWithoutData(questionId);
-  await question.destroy();
+  const user = Parse.User.current();
+  const question = await new Parse.Query(Question).get(questionId);
 
-  try {
-    const query = new Parse.Query(Reply);
-    query.equalTo("question", question);
-    await Parse.Object.destroyAll(await query.find());
-  } catch (error) {
-    console.error("Could not delete all replies:", error);
+  const acl = question.getACL();
+
+  if (!user || !acl?.getWriteAccess(user)) {
+    throw new Error("You can only delete your own questions.");
   }
+
+  const query = new Parse.Query(Reply);
+  query.equalTo("question", question);
+  const replies = await query.find();
+
+  await Parse.Object.destroyAll(replies);
+  await question.destroy();
 }
 
-// The older reply to a question appears first
+// Get replies in order
 export async function fetchReplies(questionId) {
   const query = new Parse.Query(Reply);
   query.equalTo("question", Question.createWithoutData(questionId));
@@ -85,6 +87,7 @@ export async function fetchReplies(questionId) {
   return results.map(toPlainReply);
 }
 
+// Create a reply
 export async function createReply(questionId, text, fromSupervisor) {
   const user = Parse.User.current();
   const question = await new Parse.Query(Question).get(questionId);

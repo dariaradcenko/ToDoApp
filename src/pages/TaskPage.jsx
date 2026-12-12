@@ -1,20 +1,19 @@
 import { useState, useEffect } from "react";
-import { fetchLists } from "../services/listServices";
-import { createTodo } from "../services/todoServices";
-import NewTodoForm from "./NewTodoForm";
-import ToDoList from "./ToDoList";
+import { fetchLists } from "../services/listServices.js";
+import { createTodo } from "../services/todoServices.js";
 import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
+import TaskList from "../components/TaskList.jsx";
+import NewTaskForm from "../components/NewTaskForm.jsx";
 import "../pages/TaskPage.css";
-import { checkIsSupervisor } from "../services/authServices.js";
 
-export default function ListHandler({ userId }) {
+// Construct the Task Page
+export default function TaskPage({ userId, isSupervisor }) {
   const [lists, setLists] = useState([]);
   const [refreshEvent, setRefreshEvent] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [isSupervisor, setIsSupervisor] = useState(false);
-  const [checkingRole, setCheckingRole] = useState(true);
 
+  // Load the lists based on the current user
   useEffect(() => {
     let active = true;
 
@@ -43,30 +42,7 @@ export default function ListHandler({ userId }) {
     };
   }, [userId]);
 
-  // Check whether the user is a supervisor
-  useEffect(() => {
-    let active = true;
-
-    async function loadRole() {
-      try {
-        const result = await checkIsSupervisor();
-        if (active) setIsSupervisor(result);
-      } catch (error) {
-        if (active) setError(error.message);
-      } finally {
-        if (active) setCheckingRole(false);
-      }
-    }
-
-    loadRole();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Auto-refresh: pick up lists that were added or removed by someone else.
-  // Each list refreshes its own tasks (see ToDoList).
+  // Auto-refresh when another user modifies a task
   useInterval(async () => {
     try {
       setLists(await fetchLists());
@@ -75,6 +51,7 @@ export default function ListHandler({ userId }) {
     }
   }, REFRESH_MS);
 
+  // Helper function to create a new task once the button is pressed
   async function handleAdd(text, date, prio, listId) {
     await createTodo(text, date, prio, listId);
 
@@ -84,13 +61,14 @@ export default function ListHandler({ userId }) {
     }));
   }
 
+  // Layout of the Task Page
   return (
     <main className="tasks-page">
       <header className="tasks-page__heading">
         <div>
           <p className="tasks-page__eyebrow">THESIS WORKSPACE</p>
           <h1>Task lists</h1>
-          <p>
+          <p className="page-description">
             {isSupervisor
               ? "View what your students are currently working on."
               : "Keep your own work organised and collaborate with your group."}
@@ -110,7 +88,7 @@ export default function ListHandler({ userId }) {
         </p>
       ) : (
         <>
-          {!checkingRole && !isSupervisor && (
+          {!isSupervisor && (
             <section
               className="tasks-page__composer"
               aria-labelledby="new-task-title"
@@ -121,11 +99,15 @@ export default function ListHandler({ userId }) {
                   <p>Add a task to your personal or shared thesis list.</p>
                 </div>
               </div>
-              <NewTodoForm onAdd={handleAdd} lists={lists} />
+              <NewTaskForm onAdd={handleAdd} lists={lists} />
             </section>
           )}
 
-          <div className="tasks-page__list-grid">
+          <div
+            className={`tasks-page__list-grid ${
+              isSupervisor ? "tasks-page__list-grid--supervisor" : ""
+            }`}
+          >
             {lists
               .filter((list) => (isSupervisor ? list.type === "shared" : true))
               .map((list) => (
@@ -134,11 +116,12 @@ export default function ListHandler({ userId }) {
                   className={`tasks-page__list-card tasks-page__list-card--${list.type}`}
                   aria-label={list.name}
                 >
-                  <ToDoList
+                  <TaskList
                     listTitle={list.name}
                     listType={list.type}
                     listId={list.id}
                     refreshEvent={refreshEvent}
+                    isSupervisor={isSupervisor}
                   />
                 </section>
               ))}

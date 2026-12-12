@@ -1,25 +1,27 @@
 import { useState, useEffect } from "react";
-import ToDoItem from "./ToDoItem";
+import TaskItem from "./TaskItem.jsx";
 import {
   fetchTodos,
   setTodoDone,
   setSharedTodoDone,
   deleteTodo,
   deleteSharedTodo,
-} from "../services/todoServices";
-import { checkIsSupervisor } from "../services/authServices";
+} from "../services/todoServices.js";
 import { useInterval, REFRESH_MS } from "../hooks/useInterval.js";
 
-export default function ToDoList({
+// Create the task list
+export default function TaskList({
   listTitle,
   listId,
   listType,
   refreshEvent,
+  isSupervisor,
 }) {
   const [todos, setTodos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Get the tasks
   useEffect(() => {
     if (refreshEvent && refreshEvent.listId !== listId) return;
 
@@ -41,8 +43,7 @@ export default function ToDoList({
     };
   }, [listId, refreshEvent]);
 
-  // Auto-refresh: reload this list every few seconds (polling, as in the
-  // Efficient Communication lecture), quietly, without the loading message.
+  // Auto-refresh whenever another user modifies tasks
   useInterval(async () => {
     try {
       setTodos(await fetchTodos(listId));
@@ -51,32 +52,7 @@ export default function ToDoList({
     }
   }, REFRESH_MS);
 
-  /////
-  const [isSupervisor, setIsSupervisor] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadRole() {
-      try {
-        const result = await checkIsSupervisor();
-
-        if (active) {
-          setIsSupervisor(result);
-        }
-      } catch (error) {
-        console.error("Could not check role:", error);
-      }
-    }
-
-    loadRole();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-  ////
-
+  // Helper function that is called whenever a task is checked
   async function handleToggle(id) {
     const todo = todos.find((task) => task.id === id);
 
@@ -96,31 +72,26 @@ export default function ToDoList({
           task.id === id ? { ...task, done: newDone } : task,
         ),
       );
-
-      console.log("Task successfully updated");
     } catch (error) {
       console.error("Could not save task:", error);
       setError(error.message);
     }
   }
 
+  // Helper function that is called whenever a task is deleted
   async function handleRemove(id) {
     try {
       if (listType === "shared") {
-        // Only students can delete shared tasks
         if (isSupervisor !== false) return;
 
         await deleteSharedTodo(id);
       } else {
-        // Private tasks use their existing permissions
         const todo = todos.find((task) => task.id === id);
 
         if (!todo?.canWrite) return;
 
         await deleteTodo(id);
       }
-
-      // Remove task from React state
       setTodos((current) => current.filter((todo) => todo.id !== id));
     } catch (error) {
       console.error("Could not delete task:", error);
@@ -134,6 +105,7 @@ export default function ToDoList({
       ? "Only visible to you."
       : "Collaborate on tasks with your thesis group.";
 
+  // Layout of the task list
   return (
     <div className="tasks-page__todo-list">
       <div
@@ -174,7 +146,7 @@ export default function ToDoList({
         <>
           <ul className="tasks-page__items">
             {todos.map((todo) => (
-              <ToDoItem
+              <TaskItem
                 key={todo.id}
                 todo={todo}
                 onToggle={handleToggle}
@@ -187,6 +159,7 @@ export default function ToDoList({
                 canDelete={
                   listType === "shared" ? isSupervisor === false : todo.canWrite
                 }
+                listType={listType}
               />
             ))}
           </ul>

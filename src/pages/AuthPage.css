@@ -1,11 +1,27 @@
-/* Styling just for the login page: one card in the middle of the screen */
+/* Authentication page layout and controls. */
+
+.homepage-login {
+  width: min(440px, calc(100% - 32px));
+  margin: 64px auto;
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+}
+
+.homepage-login > p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .auth-page {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
   padding: 24px;
-  background: #f5f7ff;
+  background: var(--color-background);
 }
 
 .auth-card {
@@ -14,18 +30,20 @@
   padding: 36px 32px 32px;
   border: 1px solid #dceafa;
   border-radius: 16px;
-  background: white;
+  background: var(--color-surface);
   box-shadow: 0 12px 32px rgba(31, 45, 77, 0.08);
   text-align: center;
 }
+
 .auth-card h1 {
   margin: 0;
-  color: #080b10;
+  color: var(--color-heading);
   font-size: 30px;
 }
+
 .auth-subtitle {
   margin: 8px 0 24px;
-  color: #52627a;
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 
@@ -34,58 +52,64 @@
   padding: 10px 12px;
   border-radius: 8px;
   background: #fff1f1;
-  color: #9b2323;
+  color: var(--color-error);
   font-size: 13px;
   text-align: left;
 }
 
-/* Username on top, password underneath, then the buttons */
 .auth-form {
   display: flex;
   flex-direction: column;
   text-align: left;
 }
+
 .auth-form label {
   margin-bottom: 6px;
-  color: #27364e;
+  color: var(--color-text);
   font-size: 13px;
   font-weight: 700;
 }
+
 .auth-form input {
   margin-bottom: 18px;
   padding: 11px 12px;
-  border: 1px solid #c8d3e3;
+  border: 1px solid #75859b;
   border-radius: 8px;
   font: inherit;
   font-size: 15px;
 }
+
 .auth-form input:focus {
-  border-color: #285aad;
+  border-color: var(--color-primary);
   outline: 3px solid #dceafa;
 }
 
 .auth-button {
   padding: 11px 14px;
-  border: 1px solid #285aad;
+  border: 1px solid var(--color-primary);
   border-radius: 8px;
   font: inherit;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
+
 .auth-button--primary {
   margin-top: 6px;
-  background: #285aad;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
+
 .auth-button--primary:hover {
-  background: #20498c;
+  background: var(--color-primary-hover);
 }
+
 .auth-button--secondary {
   margin-top: 10px;
-  background: white;
-  color: #285aad;
+  background: var(--color-surface);
+  color: var(--color-primary);
 }
+
 .auth-button--secondary:hover {
-  background: #eaf2ff;
+  background: var(--color-primary-light);
 }
