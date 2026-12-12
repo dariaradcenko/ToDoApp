@@ -1,4 +1,3 @@
-# ToDoApp
 # Thesis Workspace
 
 Thesis Workspace is a customized to-do management app for students writing bachelor’s or master’s theses in collaboration with their assigned supervisors. This app helps students track their entire project, including thesis progress and deadlines, while systematically managing individual and shared tasks within their thesis group. For faster communication, students can post questions in the Questions Tab to ask their supervisor for guidance, and the supervisor replies there. 
